@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inventory Command Center</title>
+    <link rel="stylesheet" href="index.css" />
+    <!-- CDN scripts to bypass need for npm/Node.js -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body>
+    <div class="app-container">
+      <header class="header animate-fade-in">
+        <h1>
+          <i data-lucide="activity" style="color: #3B82F6; width: 32px; height: 32px;"></i>
+          Inventory Command Center
+        </h1>
+        <button class="btn-primary" id="forecast-btn">
+          <i data-lucide="sparkles"></i> Run AI Forecast
+        </button>
+      </header>
+
+      <main>
+        <div class="dashboard-grid animate-fade-in" style="animation-delay: 0.1s;">
+          <div class="glass-panel stat-card">
+            <div class="stat-header">
+              <span>Total Active SKUs</span>
+              <i data-lucide="package" style="color: #3B82F6;"></i>
+            </div>
+            <div class="stat-value" id="active-skus-value">15</div>
+            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: auto;">
+              Across Apex Tech Supply locations
+            </div>
+          </div>
+
+          <div class="glass-panel stat-card">
+            <div class="stat-header">
+              <span>Low Stock Alerts</span>
+              <i data-lucide="alert-circle" style="color: #EF4444;"></i>
+            </div>
+            <div class="stat-value" style="color: #EF4444;" id="low-stock-value">2</div>
+            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: auto;" id="low-stock-desc">
+              Items below reorder threshold
+            </div>
+          </div>
+
+          <div class="glass-panel stat-card" style="border-color: rgba(245, 158, 11, 0.3);">
+            <div class="stat-header">
+              <span>Supplier Alerts</span>
+              <i data-lucide="alert-triangle" style="color: #F59E0B;"></i>
+            </div>
+            <div class="stat-value" style="color: var(--warning);" id="supplier-alerts-value">1 Delay</div>
+            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: auto;" id="supplier-alerts-desc">
+              Keychron Wholesale delayed by 5 days
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-time Charts Placeholder -->
+        <div class="glass-panel animate-fade-in" style="animation-delay: 0.2s; margin-bottom: 2rem; display: flex; flex-direction: column; min-height: 300px;">
+          <div class="stat-header" style="margin-bottom: 1.5rem; font-size: 1.1rem;">
+            <span><i data-lucide="bar-chart-2" style="display: inline-block; vertical-align: middle; margin-right: 8px;"></i> Inventory Level Trends (30 Days)</span>
+          </div>
+          <div style="flex: 1; display: flex; align-items: flex-end; gap: 2%; padding-bottom: 10px; border-bottom: 1px solid var(--panel-border); position: relative;">
+            <!-- Simple CSS Bar Chart Mockup -->
+            <div style="flex: 1; height: 40%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 60%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 35%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 80%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 50%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 45%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 75%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 90%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 65%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+            <div style="flex: 1; height: 30%; background: linear-gradient(to top, rgba(59, 130, 246, 0.8), rgba(139, 92, 246, 0.8)); border-radius: 4px 4px 0 0;"></div>
+          </div>
+        </div>
+
+        <div id="error-panel" class="glass-panel animate-fade-in" style="display: none; border-color: var(--danger); background-color: rgba(239, 68, 68, 0.1); color: #fff; margin-bottom: 2rem;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: bold;">
+            <i data-lucide="alert-triangle"></i> Error
+          </div>
+          <p id="error-message" style="margin-top: 0.5rem;"></p>
+        </div>
+
+        <div id="ai-panel" class="glass-panel ai-panel animate-fade-in" style="display: none;">
+          <div class="ai-panel-header">
+            <i data-lucide="sparkles" style="color: #8B5CF6;"></i>
+            AI Agent Recommendation
+          </div>
+          <div class="markdown-body" id="ai-output"></div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Initialize Lucide Icons
+      lucide.createIcons();
+
+      // Fetch summary statistics on load
+      document.addEventListener("DOMContentLoaded", async () => {
+        try {
+          const res = await axios.get('/api/public/summary');
+          if (res.data) {
+            document.getElementById('active-skus-value').innerText = res.data.total_skus;
+            document.getElementById('low-stock-value').innerText = res.data.low_stock_count;
+            if (res.data.supplier_delay_days > 0) {
+              document.getElementById('supplier-alerts-value').innerText = `${res.data.supplier_delay_days}d Delay`;
+              document.getElementById('supplier-alerts-desc').innerText = `${res.data.supplier_name} delayed by ${res.data.supplier_delay_days} days`;
+            } else {
+              document.getElementById('supplier-alerts-value').innerText = "0 Delays";
+              document.getElementById('supplier-alerts-value').style.color = "var(--text-secondary)";
+              document.getElementById('supplier-alerts-desc').innerText = "All logistics active and on schedule";
+            }
+          }
+        } catch (e) {
+          console.warn("Failed to fetch public summary. Using seeded defaults.", e);
+        }
+      });
+
+      // Setup click handler for forecast
+      document.getElementById('forecast-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('forecast-btn');
+        const aiPanel = document.getElementById('ai-panel');
+        const errorPanel = document.getElementById('error-panel');
+        const aiOutput = document.getElementById('ai-output');
+        const errorMessage = document.getElementById('error-message');
+
+        // Set loading state
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="refresh-cw" class="spinner"></i> Analyzing Data...`;
+        lucide.createIcons();
+        aiPanel.style.display = 'none';
+        errorPanel.style.display = 'none';
+
+        try {
+          // Send request to FastAPI backend
+          const res = await axios.post('/api/forecast', {
+            query: "What should I reorder today? Take into account current stock, 30 day sales, and supplier delays."
+          });
+
+          // Render Markdown response
+          aiOutput.innerHTML = marked.parse(res.data.forecast);
+          aiPanel.style.display = 'block';
+          
+          // Re-trigger Lucide icon styling in dynamic content if any
+          lucide.createIcons();
+        } catch (err) {
+          console.error(err);
+          errorPanel.style.display = 'block';
+          if (err.response && err.response.status === 503) {
+            errorMessage.innerText = "The AI model is currently experiencing high demand. Please try again in a few moments.";
+          } else {
+            errorMessage.innerText = "Failed to generate forecast. Ensure the FastAPI backend is running on port 8080.";
+          }
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="sparkles"></i> Run AI Forecast`;
+          lucide.createIcons();
+        }
+      });
+    </script>
+  </body>
+</html>

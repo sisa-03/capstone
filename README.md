@@ -20,39 +20,30 @@ This project is built using the **Google Agent Development Kit (ADK)** and power
 
 ## 🏗️ Architecture & Workflow
 
-The following workflow diagram illustrates how the Inventory Forecasting Agent processes data to generate insights.
+The Inventory Forecasting Agent follows a structured workflow to analyze sales history, monitor logistics, and forecast demand to recommend optimal stock levels.
 
-```mermaid
-flowchart TD
-    A[Manager / Scheduled Job] -->|Pub/Sub Trigger| B(FastAPI Server)
-    B --> C{ADK Agent Node}
-    
-    subgraph Data Sources
-    D1[(Inventory Levels)]
-    D2[(Sales History)]
-    D3[(Supplier Delays)]
-    end
-    
-    C -->|Execute Tools| D1
-    C -->|Execute Tools| D2
-    C -->|Execute Tools| D3
-    
-    D1 -.->|Current Stock| C
-    D2 -.->|30-Day Trends| C
-    D3 -.->|Logistics Status| C
-    
-    C <-->|Analyze & Forecast| E[Gemini 1.5 / 2.5 Flash LLM]
-    
-    C -->|Generate Output| F[Reorder Recommendations & Alerts]
-    
-    classDef ai fill:#e1f5fe,stroke:#03a9f4,stroke-width:2px;
-    classDef server fill:#fff3e0,stroke:#ff9800,stroke-width:2px;
-    classDef db fill:#f1f8e9,stroke:#8bc34a,stroke-width:2px;
-    
-    class C,E ai;
-    class B server;
-    class D1,D2,D3 db;
-```
+![Workflow Diagram](workflow_diagram.png)
+
+### Project Architecture & Components
+
+1. **Client Dashboard (Frontend)**:
+   - A modern, responsive dashboard designed with a dark-theme glassmorphic interface.
+   - Built with Vanilla HTML/JS and Chart.js for real-time visualization of inventory trends, revenue velocity, and business health.
+   - Integrates an interactive Safety Stock Simulator allowing managers to adjust buffer days and visualize recommendations dynamically.
+
+2. **FastAPI Web Server (Backend)**:
+   - Built on FastAPI to serve the web application assets and expose REST API endpoints.
+   - Contains modular routers for Authentication, Catalog Products, Sales Transactions, Supplier Delays, and Analytics.
+   - Securely validates access tokens for authenticated users using JWT (JSON Web Tokens).
+
+3. **Google ADK & Gemini LLM (Forecasting Agent)**:
+   - Utilizes the **Google Agent Development Kit (ADK)** to orchestrate tool execution.
+   - Employs **Gemini 2.5 Flash** for understanding intent, analyzing data from tool returns, and formulating structured, data-driven reorder alerts.
+   - Employs a strict **Read-Only safety constraint**, ensuring the agent only recommends order quantities without placing live orders.
+
+4. **Database Layer (SQLite)**:
+   - Persists business profiles, catalog items, sales, ledger expenses, and notifications.
+   - Evaluates trend slopes and demand growth rates using statistical calculations.
 
 ---
 

@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockSense - AI Inventory Forecasting & Business Intelligence</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Markdown and Axios CDNs -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <!-- Custom CSS (Bypassing browser cache with query parameter) -->
+    <link rel="stylesheet" href="style.css?v=50">
+</head>
+<body class="dark-theme centered-layout">
+    
+    <!-- AUTHENTICATION VIEW (First module, Login/Signup page) -->
+    <div id="view-auth" class="auth-page-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="logo-icon"><i data-lucide="trending-up"></i></div>
+                <h2>StockSense</h2>
+                <p>AI-Powered Inventory & BI Platform</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button id="auth-tab-login" class="auth-tab-btn active" onclick="toggleAuthTab('login')">Login</button>
+                <button id="auth-tab-register" class="auth-tab-btn" onclick="toggleAuthTab('register')">Register Business</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form active">
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="login-email" value="manager@stocksense.com" required autocomplete="email">
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" value="password123" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="primary-btn">Sign In</button>
+                <p class="form-tip">Demo Credentials: manager@stocksense.com / password123</p>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form">
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" id="reg-name" placeholder="Alex Mercer" required>
+                </div>
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="reg-email" placeholder="manager@stocksense.com" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="reg-password" placeholder="••••••••" required>
+                </div>
+                <div class="input-group">
+                    <label>Business Name</label>
+                    <input type="text" id="reg-biz-name" placeholder="Apex Tech Supplies" required>
+                </div>
+                <div class="input-group">
+                    <label>Business Category</label>
+                    <select id="reg-category">
+                        <option value="Electronics">Electronics & Tech Supplies</option>
+                        <option value="Grocery">Grocery / Supermarket</option>
+                        <option value="Bakery">Bakery & Cafe</option>
+                        <option value="Pharmacy">Pharmacy / Healthcare</option>
+                    </select>
+                </div>
+                <button type="submit" class="primary-btn">Create Business Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP VIEW (Loads next once authenticated) -->
+    <div id="view-main" class="app-main-layout" style="display: none;">
+        
+        <!-- Top Header Bar -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon"><i data-lucide="trending-up"></i></div>
+                <div class="logo-text">
+                    <h1>StockSense</h1>
+                    <p id="header-biz-name">Apex Tech Supplies</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="system-status">
+                    <span class="status-indicator online"></span>
+                    <span class="status-label">AI Agent Active</span>
+                </div>
+                <button class="icon-btn" onclick="switchView('alerts')" title="View Notifications">
+                    <i data-lucide="bell"></i>
+                    <span class="badge-count" id="header-notif-count" style="display: none;">0</span>
+                </button>
+                <div class="user-profile-badge">
+                    <span class="avatar" id="avatar-letters">AM</span>
+                    <span class="profile-name" id="profile-user-name">Alex Mercer</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-workspace-container">
+            
+            <!-- Left Sidebar Navigation Menu -->
+            <aside class="desktop-sidebar">
+                <nav class="sidebar-nav">
+                    <button class="sidebar-nav-item active" onclick="switchView('home')" id="nav-btn-home">
+                        <i data-lucide="home"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button class="sidebar-nav-item" onclick="switchView('analytics')" id="nav-btn-analytics">
+                        <i data-lucide="pie-chart"></i>
+                        <span>Analytics</span>
+                    </button>
+                    <button class="sidebar-nav-item" onclick="switchView('settings')" id="nav-btn-settings">
+                        <i data-lucide="settings"></i>
+                        <span>Settings</span>
+                    </button>
+                    <button class="sidebar-nav-item" onclick="switchView('alerts')" id="nav-btn-alerts">
+                        <i data-lucide="bell"></i>
+                        <span>Notifications</span>
+                    </button>
+                </nav>
+                <div class="sidebar-footer">
+                    <button class="sidebar-btn-action" id="reseed-db-btn">
+                        <i data-lucide="refresh-cw"></i> Reset & Seed DB
+                    </button>
+                    <button class="sidebar-btn-action danger" onclick="handleLogout()">
+                        <i data-lucide="log-out"></i> Log Out
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Scrollable Dashboard Content Area -->
+            <main class="desktop-content">
+
+                <!-- MODULE 1: Dashboard -->
+                <section id="view-home" class="view-panel active">
+                    <div class="view-header">
+                        <h2>Dashboard Overview</h2>
+                        <div class="view-actions">
+                            <button class="primary-btn" onclick="openSaleModal()"><i data-lucide="shopping-cart"></i> Record Sale</button>
+                            <button class="primary-btn" onclick="openProductModal(null)"><i data-lucide="plus"></i> Add Product</button>
+                            <button class="outline-btn" id="export-excel-btn"><i data-lucide="download"></i> Excel Export</button>
+                            <button class="outline-btn" id="export-pdf-btn"><i data-lucide="file-text"></i> PDF Executive Audit</button>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Cards Grid (6 columns on desktop for rich data density) -->
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Total Revenue</span>
+                                <i data-lucide="dollar-sign" class="text-indigo"></i>
+                            </div>
+                            <h3 id="stat-revenue">₹0.00</h3>
+                            <p class="metric-sub">Sales from past 60 days</p>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Sales Count</span>
+                                <i data-lucide="shopping-bag" class="text-emerald"></i>
+                            </div>
+                            <h3 id="stat-sales">0</h3>
+                            <p class="metric-sub">Total sales transactions</p>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Avg Order Value</span>
+                                <i data-lucide="percent" class="text-cyan"></i>
+                            </div>
+                            <h3 id="stat-aov">₹0.00</h3>
+                            <p class="metric-sub">Average transaction size</p>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Estimated Profit</span>
+                                <i data-lucide="trending-up" class="text-indigo"></i>
+                            </div>
+                            <h3 id="stat-profit">₹0.00</h3>
+                            <p class="metric-sub">Revenue minus purchase cost</p>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Inventory Value</span>
+                                <i data-lucide="archive" class="text-amber"></i>
+                            </div>
+                            <h3 id="stat-inventory">₹0.00</h3>
+                            <p class="metric-sub">At cost value on hand</p>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span>Total Expenses</span>
+                                <i data-lucide="credit-card" class="text-danger"></i>
+                            </div>
+                            <h3 id="stat-expenses">₹0.00</h3>
+                            <p class="metric-sub">Rent, bills, stock refills</p>
+                        </div>
+                    </div>
+
+                    <!-- Health score & AI agent widgets -->
+                    <div class="dashboard-section-split">
+                        <div class="glass-card health-score-card">
+                            <div class="health-gauge-container">
+                                <svg viewBox="0 0 36 36" class="circular-chart">
+                                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    <path id="health-progress" class="circle" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    <text x="18" y="20.35" class="percentage" id="health-score-text">0%</text>
+                                </svg>
+                            </div>
+                            <div class="health-label">
+                                <h4>Business Operations Score</h4>
+                                <p>This evaluates your inventory turnover, stockout risks, and expense margins. Keep a high score by maintaining safe reorder volumes.</p>
+                            </div>
+                        </div>
+
+                        <!-- AI Optimization trigger box -->
+                        <div class="glass-card AI-trigger-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                            <div>
+                                <h4 style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;"><i data-lucide="sparkles" style="color:#a855f7;"></i> AI Forecasting Agent</h4>
+                                <p style="font-size: 0.85rem; color: var(--text-secondary);">Query our forecasting model (Ridge Regression) for catalog optimizations and reorder suggestions.</p>
+                            </div>
+                            <button class="forecast-btn" id="run-agent-forecast-btn" style="margin-top: 12px; width: 100%; justify-content: center;">
+                                <i data-lucide="play" style="width: 14px; height: 14px;"></i> Run Forecasting optimization
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AI Agent Output Display -->
+                    <div class="glass-card" style="display: flex; flex-direction: column; overflow: hidden; min-height: 250px;">
+                        <div class="forecast-header" style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 16px;">
+                            <h4 style="font-size: 1rem; font-weight:600;"><i data-lucide="bot" style="color: #6366f1; width:16px; height:16px; vertical-align:middle; margin-right:6px;"></i> Agent Optimization Report</h4>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);" id="agent-last-run">Forecast output is updated in real-time.</div>
+                        </div>
+                        <div class="forecast-output markdown-body" id="agent-forecast-output" style="padding: 16px; flex: 1; overflow-y: auto; text-align: left;">
+                            <p style="color: var(--text-muted); text-align: center; padding: 20px;">Click "Run Forecasting optimization" above to generate a reorder plan.</p>
+                        </div>
+                        <div id="agent-error-panel" class="error-message" style="display: none; margin-top: 10px;"></div>
+                    </div>
+
+                    <!-- Rich Features Split: Top Products Leaderboard & Recent Transactions -->
+                    <div class="dashboard-section-split">
+                        <!-- Top Products Leaderboard -->
+                        <div class="glass-card" style="display: flex; flex-direction: column; gap: 16px;">
+                            <h4 style="display: flex; align-items: center; gap: 8px;"><i data-lucide="trophy" style="color:#f59e0b; width:18px; height:18px;"></i> Top Performing Products</h4>
+                            <div id="top-products-leaderboard" style="display: flex; flex-direction: column; gap: 12px;">
+                                <!-- Loaded dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Recent Transactions Activity Log -->
+                        <div class="glass-card" style="display: flex; flex-direction: column; gap: 16px;">
+                            <h4 style="display: flex; align-items: center; gap: 8px;"><i data-lucide="activity" style="color:#06b6d4; width:18px; height:18px;"></i> Recent Transaction Log</h4>
+                            <div id="recent-transactions-list" style="display: flex; flex-direction: column; gap: 10px;">
+                                <!-- Loaded dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Catalog Table (Inline Dashboard View) -->
+                    <div class="glass-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                            <h4>Catalog Inventory Details</h4>
+                            <div class="search-bar" style="width: 260px;">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="product-search" placeholder="Search catalog...">
+                            </div>
+                        </div>
+
+                        <!-- Interactive Safety Stock Simulator Slider -->
+                        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.02); padding:14px; border-radius:12px; margin-bottom:16px; border:1px dashed rgba(255,255,255,0.05);">
+                            <div>
+                                <h5 style="font-weight:600; display:flex; align-items:center; gap:6px; color:#a855f7;"><i data-lucide="sliders" style="width:16px; height:16px;"></i> Interactive Reorder Stock Simulator</h5>
+                                <p style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">Simulate AI recommended reorder thresholds in real-time by adjusting target buffer days.</p>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:12px;">
+                                <span style="font-size:0.85rem; color:var(--text-secondary);">Target Buffer: <b id="simulator-days-text" class="text-indigo">10</b> days</span>
+                                <input type="range" id="simulator-days-range" min="3" max="30" value="10" style="width:140px; cursor:pointer;">
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="desktop-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product Name</th>
+                                        <th>Category</th>
+                                        <th>Purchase Price</th>
+                                        <th>Selling Price</th>
+                                        <th>Stock Level</th>
+                                        <th>Min Level</th>
+                                        <th>AI Suggestion</th>
+                                        <th>Supplier Details</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="products-table-tbody">
+                                    <!-- Loaded Dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MODULE 2: Analytics -->
+                <section id="view-analytics" class="view-panel">
+                    <div class="view-header">
+                        <h2>Analytics & Reports</h2>
+                        <select id="report-select" class="dark-select-dropdown">
+                            <option value="sales-trend">Sales & Demand Growth Trends</option>
+                            <option value="product-turnover">Product Stock Turnover Analysis</option>
+                            <option value="forecasts">Predictive Ridge Regression Demand Forecast</option>
+                            <option value="sales-distribution">Sales Share & Day Seasonality</option>
+                            <option value="stock-sales-ratio">Inventory holdings vs Revenue turnovers</option>
+                            <option value="expenses">Business Ledger & Operational Expenses</option>
+                            <option value="customers">Co-Purchase Affinities & Customer Loyalty</option>
+                        </select>
+                    </div>
+
+                    <!-- SUB-REPORT 1: Sales Trend -->
+                    <div id="analytics-sales-trend" class="analytics-sub-report active">
+                        <div class="dashboard-section-split">
+                            <div class="glass-card chart-card flex-1">
+                                <h4>Sales Revenue (Last 60 Days)</h4>
+                                <div class="chart-container">
+                                    <canvas id="chart-sales-trend"></canvas>
+                                </div>
+                            </div>
+                            <div class="glass-card chart-card flex-1">
+                                <h4>Quantity Traded (Daily)</h4>
+                                <div class="chart-container">
+                                    <canvas id="chart-sales-qty"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card chart-card" style="margin-top: 20px;">
+                            <h4>Week-over-Week Revenue Growth Rate (%)</h4>
+                            <div class="chart-container" style="height: 200px;">
+                                <canvas id="chart-sales-growth"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-REPORT 2: Product Turnover -->
+                    <div id="analytics-product-turnover" class="analytics-sub-report">
+                        <div class="glass-card table-card">
+                            <h4>Product Velocity Classifications</h4>
+                            <div class="table-responsive">
+                                <table class="desktop-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Product</th>
+                                            <th>Velocity Class</th>
+                                            <th>Weekly Sales Rate</th>
+                                            <th>Expected Stockout</th>
+                                            <th>Recommendation</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="product-turnover-tbody">
+                                        <!-- Loaded Dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-REPORT 3: Machine Learning Demand Forecast -->
+                    <div id="analytics-forecasts" class="analytics-sub-report">
+                        <div class="dashboard-section-split" style="margin-bottom: 20px;">
+                            <div class="glass-card flex-1">
+                                <h4>Select Product for Demand Forecast Curve</h4>
+                                <select id="forecast-product-select" class="dark-select-dropdown" style="margin-top: 10px; width: 100%;">
+                                    <!-- Loaded Dynamically -->
+                                </select>
+                            </div>
+                            <div class="glass-card flex-1">
+                                <h4>Predictive Summary</h4>
+                                <div class="metrics-mini" style="display: flex; gap: 20px; margin-top: 10px;">
+                                    <div>
+                                        <span class="label" style="font-size:0.75rem; color:var(--text-muted)">Next Week Forecast:</span>
+                                        <h4 id="forecast-metric-week" style="font-size: 1.4rem; font-weight:700; color:#3b82f6;">0 units</h4>
+                                    </div>
+                                    <div>
+                                        <span class="label" style="font-size:0.75rem; color:var(--text-muted)">Next Month Forecast:</span>
+                                        <h4 id="forecast-metric-month" style="font-size: 1.4rem; font-weight:700; color:#a855f7;">0 units</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dashboard-section-split">
+                            <div class="glass-card chart-card flex-1">
+                                <h4>Forecast Demand Trend Curve (Next 7 Days)</h4>
+                                <div class="chart-container">
+                                    <canvas id="chart-forecast"></canvas>
+                                </div>
+                            </div>
+                            <div class="glass-card table-card flex-1">
+                                <h4>Critical Stockout Indicators</h4>
+                                <div class="table-responsive">
+                                    <table class="desktop-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Product</th>
+                                                <th>Next Week Forecast</th>
+                                                <th>Expected Stockout Days</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="forecast-table-tbody">
+                                            <!-- Loaded Dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NEW SUB-REPORT 4: Sales Share & Day Seasonality -->
+                    <div id="analytics-sales-distribution" class="analytics-sub-report">
+                        <div class="dashboard-section-split">
+                            <div class="glass-card chart-card flex-1">
+                                <h4>Category Share Distribution</h4>
+                                <div class="chart-container">
+                                    <canvas id="chart-category-share"></canvas>
+                                </div>
+                            </div>
+                            <div class="glass-card chart-card flex-1">
+                                <h4>Day of Week Seasonality</h4>
+                                <div class="chart-container">
+                                    <canvas id="chart-weekday-seasonality"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card chart-card" style="margin-top: 20px;">
+                            <h4>Product-wise Sales Revenue Comparison (₹)</h4>
+                            <div class="chart-container" style="height: 240px;">
+                                <canvas id="chart-product-sales-revenue"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NEW SUB-REPORT 5: Inventory Holding vs Sales Turnover Ratio -->
+                    <div id="analytics-stock-sales-ratio" class="analytics-sub-report">
+                        <div class="glass-card chart-card">
+                            <h4>Inventory Holding Cost vs Sales revenue Ratio</h4>
+                            <div class="chart-container" style="height: 300px;">
+                                <canvas id="chart-stock-sales-comparison"></canvas>
+                            </div>
+                            <p style="font-size:0.8rem; color:var(--text-muted); margin-top: 12px;">This compares monthly inventory holding value (at cost price) against generated sales revenue (selling price). Maintaining a healthy ratio ensures warehouse liquidity.</p>
+                        </div>
+                    </div>
+
+                    <!-- SUB-REPORT 6: Expenses Ledger -->
+                    <div id="analytics-expenses" class="analytics-sub-report">
+                        <div class="dashboard-section-split">
+                            <div class="glass-card chart-card flex-1">
+                                <h4>Operational Expenditures Structure</h4>
+                                <div class="chart-container">
+                                    <canvas id="chart-expenses-pie"></canvas>
+                                </div>
+                            </div>
+                            <div class="glass-card table-card flex-1">
+                                <h4>Add Operations Expense</h4>
+                                <form id="add-expense-form" style="display: flex; flex-direction: column; gap: 12px;">
+                                    <div class="input-group">
+                                        <label>Ledger Category</label>
+                                        <select id="expense-category" required>
+                                            <option value="Rent">Warehouse Rent</option>
+                                            <option value="Inventory Refill">Inventory Refill</option>
+                                            <option value="Utilities">Utilities & Power</option>
+                                            <option value="Salaries">Staff Salaries</option>
+                                            <option value="Marketing">Marketing / Advertising</option>
+                                        </select>
+                                    </div>
+                                    <div class="input-group">
+                                        <label>Ledger Amount (₹)</label>
+                                        <input type="number" id="expense-amount" min="1" step="0.01" required>
+                                    </div>
+                                    <div class="input-group">
+                                        <label>Ledger Date</label>
+                                        <input type="date" id="expense-date" required>
+                                    </div>
+                                    <div class="input-group">
+                                        <label>Ledger Description</label>
+                                        <input type="text" id="expense-desc" placeholder="Details of expenditure">
+                                    </div>
+                                    <button type="submit" class="primary-btn">Record Ledger Expense</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-REPORT 7: Co-Purchase Affinities -->
+                    <div id="analytics-customers" class="analytics-sub-report">
+                        <div class="dashboard-section-split">
+                            <div class="glass-card chart-card flex-1">
+                                <h4>Weekly Sales Patterns</h4>
+                                <div class="chart-container">
+                                    <canvas id="chart-customers-patterns"></canvas>
+                                </div>
+                            </div>
+                            <div class="glass-card table-card flex-1">
+                                <h4>Co-Purchase Affinities (A + B Basket Analysis)</h4>
+                                <div class="table-responsive">
+                                    <table class="desktop-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Associated Basket Combo</th>
+                                                <th>Frequency Count</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="customer-affinity-tbody">
+                                            <!-- Loaded Dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MODULE 3: Settings -->
+                <section id="view-settings" class="view-panel">
+                    <div class="view-header">
+                        <h2>System & Profile Settings</h2>
+                    </div>
+
+                    <div class="dashboard-section-split">
+                        <!-- Profile Card -->
+                        <div class="glass-card">
+                            <h4 style="margin-bottom: 16px;"><i data-lucide="user" style="vertical-align: middle; margin-right: 6px;"></i> Business Profile Information</h4>
+                            <div class="profile-field">
+                                <span class="label">Business Name:</span>
+                                <span class="value" id="settings-biz-name">Apex Tech Supplies</span>
+                            </div>
+                            <div class="profile-field">
+                                <span class="label">Category:</span>
+                                <span class="value" id="settings-biz-cat">Electronics</span>
+                            </div>
+                            <div class="profile-field">
+                                <span class="label">Primary Address:</span>
+                                <span class="value" id="settings-biz-addr">Silicon Valley Warehouse</span>
+                            </div>
+                            <div class="profile-field">
+                                <span class="label">Account Owner:</span>
+                                <span class="value" id="settings-owner-name">Alex Mercer</span>
+                            </div>
+                        </div>
+
+                        <!-- Logistics supplier delays card -->
+                        <div class="glass-card">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                <h4><i data-lucide="truck" style="vertical-align: middle; margin-right: 6px;"></i> Logistics Delays & Buffers</h4>
+                                <button class="primary-btn" style="padding: 6px 12px; font-size: 0.8rem;" onclick="openDelayModal()"><i data-lucide="plus"></i> Add Delay</button>
+                            </div>
+                            <div id="supplier-delays-list" style="display: flex; flex-direction: column; gap: 12px;">
+                                <!-- Loaded dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MODULE 4: Notifications -->
+                <section id="view-alerts" class="view-panel">
+                    <div class="view-header">
+                        <h2>System Notifications</h2>
+                    </div>
+                    <div class="glass-card" style="padding: 24px; min-height: 300px;" id="notifications-list">
+                        <!-- Loaded Dynamically -->
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- DIALOG MODAL: Add Logistics Delay -->
+    <div id="delay-modal" class="modal-backdrop">
+        <div class="modal-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3>Add Logistics Delay Alert</h3>
+                <button class="close-btn" onclick="closeDelayModal()">&times;</button>
+            </div>
+            <form id="add-delay-form" style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+                <div class="input-group">
+                    <label>Supplier Name</label>
+                    <input type="text" id="delay-supplier-name" placeholder="e.g. Keychron Wholesale" required>
+                </div>
+                <div class="input-group">
+                    <label>Delay (Days)</label>
+                    <input type="number" id="delay-days-count" min="1" max="60" value="5" required>
+                </div>
+                <div class="input-group">
+                    <label>Affected Product names (comma separated)</label>
+                    <input type="text" id="delay-affected-products" placeholder="e.g. Mechanical Keyboard" required>
+                </div>
+                <div class="modal-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none;">
+                    <button type="button" class="outline-btn" onclick="closeDelayModal()">Cancel</button>
+                    <button type="submit" class="primary-btn">Record Delay Alert</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DIALOG MODAL: Record Sale Form -->
+    <div id="sale-modal" class="modal-backdrop">
+        <div class="modal-card" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>Record Customer Purchase</h3>
+                <button class="close-btn" onclick="closeSaleModal()">&times;</button>
+            </div>
+            <form id="record-sale-form" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+                <div class="input-group">
+                    <label>Select Product</label>
+                    <select id="sale-product-select" required>
+                        <!-- Loaded Dynamically -->
+                    </select>
+                </div>
+
+                <div class="stepper-group">
+                    <label>Quantity</label>
+                    <div class="stepper-control">
+                        <button type="button" id="sale-qty-minus">-</button>
+                        <input type="number" id="sale-quantity" value="1" min="1" required>
+                        <button type="button" id="sale-qty-plus">+</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Unit Price Override (₹, Leave blank to use catalog standard)</label>
+                    <input type="number" id="sale-price-override" step="0.01" min="0.01">
+                </div>
+
+                <div class="input-group">
+                    <label>Payment Method</label>
+                    <select id="sale-payment">
+                        <option value="Cash">Cash</option>
+                        <option value="Card">Credit/Debit Card</option>
+                        <option value="UPI">UPI Transfer</option>
+                    </select>
+                </div>
+
+                <div class="divider"></div>
+                <div class="bill-details" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px;">
+                    <div class="bill-row">
+                        <span>Quantity:</span>
+                        <span id="bill-qty">1</span>
+                    </div>
+                    <div class="bill-row">
+                        <span>Standard Price:</span>
+                        <span id="bill-unit-price">₹0.00</span>
+                    </div>
+                    <div class="bill-row total" style="margin-top: 4px;">
+                        <span>Invoice Total:</span>
+                        <span id="bill-total-price">₹0.00</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none;">
+                    <button type="button" class="outline-btn" onclick="closeSaleModal()">Cancel</button>
+                    <button type="submit" class="primary-btn">Record Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DIALOG MODAL: Add/Edit Product Modal Dialog -->
+    <div id="product-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title">New Catalog Product</h3>
+                <button class="close-btn" onclick="closeProductModal()">&times;</button>
+            </div>
+            <form id="product-crud-form">
+                <input type="hidden" id="crud-prod-id">
+                <div class="form-grid">
+                    <div class="input-group col-span-2">
+                        <label>Product Name</label>
+                        <input type="text" id="crud-name" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Category</label>
+                        <select id="crud-category" required>
+                            <option value="Accessories">Accessories</option>
+                            <option value="Audio">Audio Hardware</option>
+                            <option value="Networking">Networking</option>
+                            <option value="Monitors">Monitors</option>
+                            <option value="Furniture">Furniture</option>
+                            <option value="Storage">Storage Devices</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Min Reorder Quantity</label>
+                        <input type="number" id="crud-reorder-qty" value="10" min="0" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Purchase Price (₹)</label>
+                        <input type="number" id="crud-purchase-price" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Selling Price (₹)</label>
+                        <input type="number" id="crud-selling-price" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Current Stock</label>
+                        <input type="number" id="crud-stock" min="0" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Supplier Name</label>
+                        <input type="text" id="crud-supplier" placeholder="e.g. Logitech Wholesale">
+                    </div>
+                    <div class="input-group col-span-2">
+                        <label>Supplier Contact Info</label>
+                        <input type="text" id="crud-contact" placeholder="Email or Phone">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="outline-btn" onclick="closeProductModal()">Cancel</button>
+                    <button type="submit" class="primary-btn">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>
