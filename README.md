@@ -4,6 +4,8 @@ An intelligent, autonomous AI agent designed to help businesses reduce stockouts
 
 This project is built using the **Google Agent Development Kit (ADK)** and powered by **Gemini Models**.
 
+[![Deploy to Render](https://render.com/images/deploy-to-render.button.svg)](https://render.com/deploy?repo=https://github.com/sisa-03/capstone)
+
 ---
 
 ## 🌟 Key Features
